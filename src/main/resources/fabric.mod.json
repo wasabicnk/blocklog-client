@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "blocklog",
+  "version": "${version}",
+  "name": "BlockLog (client)",
+  "description": "Client-side block change logger with a CoreProtect-like inspector.",
+  "environment": "client",
+  "entrypoints": { "client": ["com.example.blocklog.BlockLogClient"] },
+  "mixins": ["blocklog.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": ">=26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
