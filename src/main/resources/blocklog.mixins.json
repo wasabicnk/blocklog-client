@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.example.blocklog.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ClientLevelMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
