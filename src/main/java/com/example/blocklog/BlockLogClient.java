@@ -48,7 +48,7 @@ public class BlockLogClient implements ClientModInitializer {
                     .then(ClientCommandManager.argument("z", IntegerArgumentType.integer())
                         .executes(c -> { showAt(pos(c), null); return 1; })
                         .then(ClientCommandManager.argument("player", StringArgumentType.word())
-                            .executes(c -> { showAt(pos(c), StringArgumentType.getString(c, "player")); return 1; })))))))
+                            .executes(c -> { showAt(pos(c), StringArgumentType.getString(c, "player")); return 1; }))))))
                 .then(ClientCommandManager.literal("player")
                     .then(ClientCommandManager.argument("name", StringArgumentType.word())
                         .executes(c -> { byPlayer(StringArgumentType.getString(c, "name"), 1); return 1; })
