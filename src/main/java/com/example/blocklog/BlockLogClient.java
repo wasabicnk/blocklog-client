@@ -30,6 +30,7 @@ public class BlockLogClient implements ClientModInitializer {
 
     private static boolean inspect = false;
     private static String inspectPlayer = null;   // null = all players
+    private static FabricClientCommandSource out;   // used to print to chat
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> lit(String name) {
         return LiteralArgumentBuilder.literal(name);
@@ -83,7 +84,7 @@ public class BlockLogClient implements ClientModInitializer {
                 return 1;
             });
 
-            dispatcher.register(lit("blocklog")
+            dispatcher.register(lit("blocklog").requires(s -> { out = s; return true; })       
                 .then(inspectCmd)
                 .then(atCmd)
                 .then(playerCmd)
@@ -143,7 +144,6 @@ public class BlockLogClient implements ClientModInitializer {
                 + (withPos ? " (" + e.x() + " " + e.y() + " " + e.z() + ")" : "");
     }
 
-    private static void msg(String s) {
-        Minecraft.getInstance().gui.getChat().addMessage(Component.literal(s));
+      private static void msg(String s) {
+        if (out != null) out.sendFeedback(Component.literal(s));
     }
-}
