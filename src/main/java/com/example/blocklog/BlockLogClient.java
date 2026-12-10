@@ -1,10 +1,12 @@
 package com.example.blocklog;
 
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -29,6 +31,14 @@ public class BlockLogClient implements ClientModInitializer {
     private static boolean inspect = false;
     private static String inspectPlayer = null;   // null = all players
 
+    private static LiteralArgumentBuilder<FabricClientCommandSource> lit(String name) {
+        return LiteralArgumentBuilder.literal(name);
+    }
+
+    private static <T> RequiredArgumentBuilder<FabricClientCommandSource, T> arg(String name, ArgumentType<T> type) {
+        return RequiredArgumentBuilder.argument(name, type);
+    }
+
     @Override
     public void onInitializeClient() {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> {
@@ -36,35 +46,50 @@ public class BlockLogClient implements ClientModInitializer {
             BlockLogStore.open(srv != null ? srv.ip : "singleplayer");
         });
 
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-            dispatcher.register(ClientCommandManager.literal("blocklog")
-                .then(ClientCommandManager.literal("inspect")
-                    .executes(c -> toggleInspect(null))
-                    .then(ClientCommandManager.argument("player", StringArgumentType.word())
-                        .executes(c -> toggleInspect(StringArgumentType.getString(c, "player")))))
-                .then(ClientCommandManager.literal("at")
-                    .then(ClientCommandManager.argument("x", IntegerArgumentType.integer())
-                    .then(ClientCommandManager.argument("y", IntegerArgumentType.integer())
-                    .then(ClientCommandManager.argument("z", IntegerArgumentType.integer())
-                        .executes(c -> { showAt(pos(c), null); return 1; })
-                        .then(ClientCommandManager.argument("player", StringArgumentType.word())
-                            .executes(c -> { showAt(pos(c), StringArgumentType.getString(c, "player")); return 1; }))))))
-                .then(ClientCommandManager.literal("player")
-                    .then(ClientCommandManager.argument("name", StringArgumentType.word())
-                        .executes(c -> { byPlayer(StringArgumentType.getString(c, "name"), 1); return 1; })
-                        .then(ClientCommandManager.argument("page", IntegerArgumentType.integer(1))
-                            .executes(c -> { byPlayer(StringArgumentType.getString(c, "name"),
-                                    IntegerArgumentType.getInteger(c, "page")); return 1; }))))
-                .then(ClientCommandManager.literal("range")
-                    .then(ClientCommandManager.argument("blocks", IntegerArgumentType.integer(1, 512))
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            var inspectCmd = lit("inspect")
+                .executes(c -> toggleInspect(null))
+                .then(arg("player", StringArgumentType.word())
+                    .executes(c -> toggleInspect(StringArgumentType.getString(c, "player"))));
+
+            var atCmd = lit("at")
+                .then(arg("x", IntegerArgumentType.integer())
+                    .then(arg("y", IntegerArgumentType.integer())
+                        .then(arg("z", IntegerArgumentType.integer())
+                            .executes(c -> { showAt(pos(c), null); return 1; })
+                            .then(arg("player", StringArgumentType.word())
+                                .executes(c -> { showAt(pos(c), StringArgumentType.getString(c, "player")); return 1; })))));
+
+            var playerCmd = lit("player")
+                .then(arg("name", StringArgumentType.word())
+                    .executes(c -> { byPlayer(StringArgumentType.getString(c, "name"), 1); return 1; })
+                    .then(arg("page", IntegerArgumentType.integer(1))
                         .executes(c -> {
-                            BlockLogger.attributionRange = IntegerArgumentType.getInteger(c, "blocks");
-                            msg("Attribution range: " + BlockLogger.attributionRange + " blocks");
+                            byPlayer(StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "page"));
                             return 1;
-                        })))
-                .then(ClientCommandManager.literal("clear").executes(c -> {
-                    BlockLogStore.clear(); msg("Log cleared."); return 1;
-                }))));
+                        })));
+
+            var rangeCmd = lit("range")
+                .then(arg("blocks", IntegerArgumentType.integer(1, 512))
+                    .executes(c -> {
+                        BlockLogger.attributionRange = IntegerArgumentType.getInteger(c, "blocks");
+                        msg("Attribution range: " + BlockLogger.attributionRange + " blocks");
+                        return 1;
+                    }));
+
+            var clearCmd = lit("clear").executes(c -> {
+                BlockLogStore.clear();
+                msg("Log cleared.");
+                return 1;
+            });
+
+            dispatcher.register(lit("blocklog")
+                .then(inspectCmd)
+                .then(atCmd)
+                .then(playerCmd)
+                .then(rangeCmd)
+                .then(clearCmd));
+        });
 
         AttackBlockCallback.EVENT.register((player, world, hand, pos, dir) -> {
             if (inspect && world.isClientSide()) { showAt(pos, inspectPlayer); return InteractionResult.FAIL; }
@@ -119,7 +144,6 @@ public class BlockLogClient implements ClientModInitializer {
     }
 
     private static void msg(String s) {
-        var p = Minecraft.getInstance().player;
-        if (p != null) p.displayClientMessage(Component.literal(s), false);
+        Minecraft.getInstance().gui.getChat().addMessage(Component.literal(s));
     }
 }
