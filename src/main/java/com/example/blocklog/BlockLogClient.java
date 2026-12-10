@@ -144,6 +144,7 @@ public class BlockLogClient implements ClientModInitializer {
                 + (withPos ? " (" + e.x() + " " + e.y() + " " + e.z() + ")" : "");
     }
 
-      private static void msg(String s) {
+       private static void msg(String s) {
         if (out != null) out.sendFeedback(Component.literal(s));
     }
+}
